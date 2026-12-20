@@ -215,11 +215,11 @@ def test_solution_pack_rejects_unknown_resolve(fake):
 # 2. Playbook collections
 # ---------------------------------------------------------------------------
 
-def test_import_collection_passes_replace_flag(fake):
+def test_import_collection_without_replace_creates_a_new_collection(fake):
     envelope = {'type': 'workflow_collections', 'data': [{'uuid': 'u1', 'name': 'c1'}]}
     fake.workflow_collections.import_export.return_value = [{'uuid': 'u1', 'name': 'c1'}]
     with mock.patch.object(ops, 'fetch_bytes', return_value=json.dumps(envelope).encode()):
-        out = ops.import_playbook_collection(CONFIG, {'source': '/api/3/files/x', 'replace': True})
+        out = ops.import_playbook_collection(CONFIG, {'source': '/api/3/files/x'})
     fake.workflow_collections.deploy.assert_not_called()
     fake.workflow_collections.import_export.assert_called_once_with(envelope, replace=False)
     assert out['collections'] == [{'uuid': 'u1', 'name': 'c1'}]
