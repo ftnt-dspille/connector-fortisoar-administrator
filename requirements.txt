@@ -1,0 +1,5 @@
+# pyfsr is pinned exact: the connector is built and tested against this release.
+# The platform pip-installs this file into the connector venv at deploy time.
+# Development runs against the pyfsr main checkout; this pin is the released build
+# the box installs. Bump it here and nowhere else.
+pyfsr==0.38.10

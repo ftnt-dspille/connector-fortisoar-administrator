@@ -1,0 +1,689 @@
+{
+  "name": "fsr-admin-ops",
+  "version": "1.0.4",
+  "label": "FortiSOAR Admin Ops",
+  "description": "High-level FortiSOAR administration for playbooks: install solution packs and connectors, import, export and activate playbook collections, configure connectors and run health checks, list, answer, discard or cancel pending decisions, bulk upsert records, and wait for playbook runs. Built on pyfsr.",
+  "publisher": "Community",
+  "cs_approved": false,
+  "cs_compatible": true,
+  "category": "Utilities",
+  "icon_small_name": "",
+  "icon_large_name": "",
+  "configuration": {
+    "fields": [
+      {
+        "name": "server",
+        "title": "FortiSOAR Base URL",
+        "type": "text",
+        "editable": true,
+        "visible": true,
+        "required": false,
+        "placeholder": "e.g. https://fortisoar.example.com",
+        "tooltip": "Base URL of the FortiSOAR appliance to administer. Leave blank to use this appliance (https://localhost).",
+        "description": "Base URL of the FortiSOAR appliance to administer. Blank means this appliance."
+      },
+      {
+        "name": "auth_type",
+        "title": "Authentication",
+        "type": "select",
+        "editable": true,
+        "visible": true,
+        "required": true,
+        "value": "api_key",
+        "options": [
+          "api_key",
+          "username_password"
+        ],
+        "tooltip": "API key (signed with HMAC by pyfsr) or a username and password (JWT login).",
+        "description": "How the connector authenticates to the appliance.",
+        "onchange": {
+          "api_key": [
+            {
+              "name": "api_key",
+              "title": "API Key",
+              "type": "password",
+              "editable": true,
+              "visible": true,
+              "required": true,
+              "value": "",
+              "description": "FortiSOAR API key for an account with the rights the operations need. Encrypted at rest by FortiSOAR."
+            }
+          ],
+          "username_password": [
+            {
+              "name": "username",
+              "title": "Username",
+              "type": "text",
+              "editable": true,
+              "visible": true,
+              "required": true,
+              "value": "",
+              "description": "FortiSOAR login name."
+            },
+            {
+              "name": "password",
+              "title": "Password",
+              "type": "password",
+              "editable": true,
+              "visible": true,
+              "required": true,
+              "value": "",
+              "description": "FortiSOAR login password. Encrypted at rest by FortiSOAR."
+            }
+          ]
+        }
+      },
+      {
+        "name": "verify_ssl",
+        "title": "Verify SSL Certificate",
+        "type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "required": false,
+        "value": true,
+        "tooltip": "Verify the appliance certificate. Turn off only for a lab appliance with a self-signed certificate.",
+        "description": "Verify the appliance TLS certificate."
+      }
+    ]
+  },
+  "operations": [
+    {
+      "operation": "install_solution_pack",
+      "title": "Install Solution Pack",
+      "description": "Installs a solution pack through the Import Wizard: create the import job from an uploaded file, generate and read the options, refuse risky schema changes unless resolve or allow_schema_changes says how to proceed, trigger the import and wait for it to finish.",
+      "category": "utilities",
+      "annotation": "install_solution_pack",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "source",
+          "title": "Pack File",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "/api/3/files/<uuid> or https://...",
+          "description": "File IRI of a pack already uploaded to FortiSOAR (/api/3/files/<uuid>), or an https URL to download and upload first.",
+          "tooltip": "File IRI (/api/3/files/<uuid>) or an https URL."
+        },
+        {
+          "name": "resolve",
+          "title": "Resolve Conflicts As",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "options": ["", "keep_existing", "skip_schema", "overwrite"],
+          "value": "",
+          "description": "How to handle changed fields. keep_existing keeps current fields; skip_schema imports records and views without schema changes (the safe way past a risky rename); overwrite applies every change. Blank means refuse risky schema changes."
+        },
+        {
+          "name": "allow_schema_changes",
+          "title": "Allow Risky Schema Changes",
+          "type": "checkbox",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": false,
+          "description": "Proceed with the server default options even when risky schema changes are present and no resolve strategy is set."
+        },
+        {
+          "name": "timeout",
+          "title": "Timeout (seconds)",
+          "type": "integer",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": 600,
+          "description": "Seconds to wait for the import to finish."
+        }
+      ],
+      "output_schema": {
+        "job_uuid": "",
+        "status": "",
+        "resolve": "",
+        "schema_risks": []
+      }
+    },
+    {
+      "operation": "import_playbook_collection",
+      "title": "Import Playbook Collection",
+      "description": "Imports a playbook collection export (the JSON file the UI's Export button writes). Replace updates the existing collection and its playbooks in place, without deleting the collection.",
+      "category": "utilities",
+      "annotation": "import_playbook_collection",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "source",
+          "title": "Collection File",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "/api/3/files/<uuid> or https://...",
+          "description": "File IRI of an uploaded collection export (JSON), or an https URL."
+        },
+        {
+          "name": "replace",
+          "title": "Replace Existing Collection",
+          "type": "checkbox",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": false,
+          "description": "Update the collection with the same uuid in place (no delete). Off imports it as a new collection."
+        }
+      ],
+      "output_schema": {
+        "collections": []
+      }
+    },
+    {
+      "operation": "export_playbook_collection",
+      "title": "Export Playbook Collection",
+      "description": "Exports one playbook collection with its playbooks, in the UI export envelope. Returns the JSON in the result.",
+      "category": "utilities",
+      "annotation": "export_playbook_collection",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "collection",
+          "title": "Playbook Collection",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_collection_options",
+          "description": "The collection to export. Pick from the list, or enter its uuid or exact name."
+        }
+      ],
+      "output_schema": {
+        "collection": "",
+        "uuid": "",
+        "playbook_count": 0,
+        "export": {}
+      }
+    },
+    {
+      "operation": "set_collection_playbooks_active",
+      "title": "Set Collection Playbooks Active",
+      "description": "Sets the active flag on every playbook in a collection. Playbooks already in the requested state are not changed.",
+      "category": "utilities",
+      "annotation": "set_collection_playbooks_active",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "collection",
+          "title": "Playbook Collection",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_collection_options",
+          "description": "The collection whose playbooks to change. Pick from the list, or enter its uuid or exact name."
+        },
+        {
+          "name": "active",
+          "title": "Active",
+          "type": "checkbox",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": true,
+          "description": "Activate the playbooks when checked, deactivate them when not."
+        }
+      ],
+      "output_schema": {
+        "collection": "",
+        "active": true,
+        "changed": [],
+        "unchanged": []
+      }
+    },
+    {
+      "operation": "install_connector",
+      "title": "Install Connector",
+      "description": "Installs a connector from a .tgz bundle (file IRI or URL). Replace installs over the version already on the appliance.",
+      "category": "utilities",
+      "annotation": "install_connector",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "source",
+          "title": "Connector Bundle",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "/api/3/files/<uuid> or https://...",
+          "description": "File IRI of an uploaded connector .tgz, or an https URL to one."
+        },
+        {
+          "name": "replace",
+          "title": "Replace Installed Version",
+          "type": "checkbox",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": false,
+          "description": "Replace the connector already installed under the same name and version."
+        }
+      ],
+      "output_schema": {
+        "name": "",
+        "version": "",
+        "status": ""
+      }
+    },
+    {
+      "operation": "configure_connector",
+      "title": "Configure Connector",
+      "description": "Creates a connector configuration, or updates it in place when the name exists, sets it as the default and runs its health check. Settings are the connector's own configuration field values as a JSON object.",
+      "category": "utilities",
+      "annotation": "configure_connector",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "connector",
+          "title": "Connector",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_connector_options",
+          "description": "The installed connector to configure. Pick from the list, or enter its name."
+        },
+        {
+          "name": "config_name",
+          "title": "Configuration Name",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "e.g. production-admin",
+          "description": "Name of the configuration. An existing name is updated in place."
+        },
+        {
+          "name": "settings",
+          "title": "Settings (JSON)",
+          "type": "textarea",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "{\"server\": \"https://fortisoar.example.com\", \"auth_type\": \"api_key\", \"api_key\": \"<your-api-key>\"}",
+          "description": "JSON object of the connector's configuration field values. Use a playbook variable or a vault reference for secrets."
+        },
+        {
+          "name": "set_default",
+          "title": "Set As Default",
+          "type": "checkbox",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": true,
+          "description": "Make this the connector's default configuration."
+        },
+        {
+          "name": "run_healthcheck",
+          "title": "Run Health Check",
+          "type": "checkbox",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": true,
+          "description": "Run the connector's health check on this configuration after saving it."
+        }
+      ],
+      "output_schema": {
+        "connector": "",
+        "config_name": "",
+        "config_id": "",
+        "health": {}
+      }
+    },
+    {
+      "operation": "healthcheck_connector",
+      "title": "Health Check Connector Configuration",
+      "description": "Runs the health check of one named configuration of an installed connector.",
+      "category": "utilities",
+      "annotation": "healthcheck_connector",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "connector",
+          "title": "Connector",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_connector_options",
+          "description": "The installed connector. Pick from the list, or enter its name."
+        },
+        {
+          "name": "config_name",
+          "title": "Configuration Name",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_configuration_options",
+          "description": "The configuration to check. The list shows the configurations of the connector chosen above."
+        }
+      ],
+      "output_schema": {
+        "connector": "",
+        "config_name": "",
+        "health": {}
+      }
+    },
+    {
+      "operation": "list_pending_decisions",
+      "title": "List Pending Decisions",
+      "description": "Lists manual inputs and approvals that are waiting on a person. Filter by kind, by assignment, or by the linked record, run or prompt type.",
+      "category": "utilities",
+      "annotation": "list_pending_decisions",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "kind",
+          "title": "Kind",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "options": ["any", "approval", "input"],
+          "value": "any",
+          "description": "approval for approval gates only, input for data prompts only, any for both."
+        },
+        {
+          "name": "assigned_to",
+          "title": "Assigned To",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "options": ["all", "me", "myTeams"],
+          "value": "all",
+          "description": "Assignment scope. all includes unassigned prompts, which me and myTeams do not."
+        },
+        {
+          "name": "record",
+          "title": "Linked Record IRI",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "description": "Only prompts linked to this record IRI. Setting any filter here (record, workflow or type) switches to the filtered lookup."
+        },
+        {
+          "name": "workflow",
+          "title": "Run ID",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "description": "Only prompts of this playbook run (numeric run id)."
+        },
+        {
+          "name": "type",
+          "title": "Prompt Type",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "options": ["", "InputBased", "DecisionBased"],
+          "value": "",
+          "description": "Only prompts of this type."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "decisions": []
+      }
+    },
+    {
+      "operation": "answer_pending_decision",
+      "title": "Answer Pending Decision",
+      "description": "Fills a pending manual input and resumes its playbook in one call. Pick the decision from the list, or pass its id from List Pending Decisions.",
+      "category": "utilities",
+      "annotation": "answer_pending_decision",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "input_id",
+          "title": "Pending Decision",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_pending_decision_options",
+          "description": "The pending decision to answer. Pick from the list, or enter its id."
+        },
+        {
+          "name": "answer",
+          "title": "Answer",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "description": "Value for a single-field prompt."
+        },
+        {
+          "name": "inputs",
+          "title": "Inputs (JSON)",
+          "type": "textarea",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "placeholder": "{\"field_name\": \"value\"}",
+          "description": "JSON object of answers keyed by the prompt's variable names, for a multi-field prompt."
+        },
+        {
+          "name": "option",
+          "title": "Option",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": "0",
+          "description": "The button to press: its index (0 is the first) or its label, for example Approve."
+        }
+      ],
+      "output_schema": {
+        "input_id": "",
+        "resumed": true,
+        "result": {}
+      }
+    },
+    {
+      "operation": "discard_pending_decision",
+      "title": "Discard Pending Decision",
+      "description": "Removes a pending manual input. Its paused playbook step is abandoned. There is no undo.",
+      "category": "utilities",
+      "annotation": "discard_pending_decision",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "input_id",
+          "title": "Pending Decision",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_pending_decision_options",
+          "description": "The pending decision to remove. Pick from the list, or enter its id."
+        }
+      ],
+      "output_schema": {
+        "input_id": "",
+        "discarded": true
+      }
+    },
+    {
+      "operation": "cancel_pending_decision",
+      "title": "Cancel Pending Decision",
+      "description": "Cancels a pending decision by terminating the playbook run that is waiting on it (the UI's Terminate current instance). A prompt has no cancel of its own.",
+      "category": "utilities",
+      "annotation": "cancel_pending_decision",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "input_id",
+          "title": "Pending Decision",
+          "type": "select",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "apiOperation": "get_pending_decision_options",
+          "description": "The pending decision whose run to terminate. Pick from the list, or enter its id."
+        }
+      ],
+      "output_schema": {
+        "input_id": "",
+        "run": "",
+        "terminated": true,
+        "result": {}
+      }
+    },
+    {
+      "operation": "bulk_upsert_records",
+      "title": "Bulk Upsert Records",
+      "description": "Inserts or updates many records of one module in a single call. Each row is matched the way the module's upsert matches it. Returns how many rows succeeded and which failed.",
+      "category": "utilities",
+      "annotation": "bulk_upsert_records",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "module",
+          "title": "Module",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "e.g. alerts",
+          "description": "API name of the module, for example alerts or incidents."
+        },
+        {
+          "name": "records",
+          "title": "Records (JSON array)",
+          "type": "textarea",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "placeholder": "[{\"name\": \"example\"}]",
+          "description": "JSON array of record objects. A playbook variable such as {{ vars.rows | tojson }} works too."
+        }
+      ],
+      "output_schema": {
+        "module": "",
+        "ok": true,
+        "succeeded": 0,
+        "failed": []
+      }
+    },
+    {
+      "operation": "wait_for_run",
+      "title": "Wait For Playbook Run",
+      "description": "Waits for a playbook run to reach a terminal status. Give a task id, or a numeric run id. A failed run reports the failing step and its error.",
+      "category": "utilities",
+      "annotation": "wait_for_run",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "run",
+          "title": "Task ID or Run ID",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": true,
+          "description": "The task_id returned when the playbook was triggered, or a numeric run id."
+        },
+        {
+          "name": "timeout",
+          "title": "Timeout (seconds)",
+          "type": "integer",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "value": 300,
+          "description": "Seconds to wait before giving up. The result then reports the last status seen."
+        }
+      ],
+      "output_schema": {
+        "run": "",
+        "pk": "",
+        "status": "",
+        "finished": false,
+        "failed_step": null,
+        "error": null
+      }
+    },
+    {
+      "operation": "get_collection_options",
+      "title": "Get Collection Options",
+      "description": "Populates playbook collection dropdowns.",
+      "category": "utilities",
+      "annotation": "get_collection_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_connector_options",
+      "title": "Get Connector Options",
+      "description": "Populates installed connector dropdowns.",
+      "category": "utilities",
+      "annotation": "get_connector_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_configuration_options",
+      "title": "Get Configuration Options",
+      "description": "Populates configuration dropdowns for the connector chosen in the sibling connector parameter.",
+      "category": "utilities",
+      "annotation": "get_configuration_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [
+        {
+          "name": "connector",
+          "title": "Connector",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "description": "Connector name; filled from the sibling Connector parameter."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_pending_decision_options",
+      "title": "Get Pending Decision Options",
+      "description": "Populates pending decision dropdowns with every waiting manual input.",
+      "category": "utilities",
+      "annotation": "get_pending_decision_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [],
+      "output_schema": {}
+    }
+  ]
+}
