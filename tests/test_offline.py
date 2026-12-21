@@ -427,3 +427,19 @@ def test_fetch_bytes_reencodes_a_parsed_json_file_body(fake):
     with mock.patch.object(client_mod, 'file_iri_for', return_value='/api/3/files/x'):
         raw = client_mod.fetch_bytes(fake, '/api/3/files/x')
     assert json.loads(raw.decode('utf-8'))['type'] == 'workflow_collections'
+
+
+def test_configure_connector_passes_the_version_for_a_first_configuration(fake):
+    fake.connectors.upsert_configuration.return_value = {'config_id': 'c1'}
+    fake.connectors.healthcheck.return_value = {'status': 'Available', 'message': 'ok'}
+    ops.configure_connector(CONFIG, {'connector': 'demo', 'config_name': 'main', 'settings': '{"a": 1}',
+                                     'version': ' 2.1.0 ', 'set_default': False})
+    assert fake.connectors.upsert_configuration.call_args.kwargs['version'] == '2.1.0'
+
+
+def test_configure_connector_leaves_the_version_unset_when_blank(fake):
+    fake.connectors.upsert_configuration.return_value = {'config_id': 'c1'}
+    fake.connectors.healthcheck.return_value = {'status': 'Available', 'message': 'ok'}
+    ops.configure_connector(CONFIG, {'connector': 'demo', 'config_name': 'main', 'settings': '{"a": 1}',
+                                     'set_default': False})
+    assert fake.connectors.upsert_configuration.call_args.kwargs['version'] is None

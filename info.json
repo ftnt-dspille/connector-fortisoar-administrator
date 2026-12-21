@@ -1,6 +1,6 @@
 {
   "name": "fsr-admin-ops",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "label": "FortiSOAR Admin Ops",
   "description": "High-level FortiSOAR administration for playbooks: install solution packs and connectors, import, export and activate playbook collections, configure connectors and run health checks, list, answer, discard or cancel pending decisions, bulk upsert records, and wait for playbook runs. Built on pyfsr.",
   "publisher": "Community",
@@ -30,10 +30,7 @@
         "visible": true,
         "required": true,
         "value": "api_key",
-        "options": [
-          "api_key",
-          "username_password"
-        ],
+        "options": ["api_key", "username_password"],
         "tooltip": "API key (signed with HMAC by pyfsr) or a username and password (JWT login).",
         "description": "How the connector authenticates to the appliance.",
         "onchange": {
@@ -318,6 +315,16 @@
           "required": true,
           "placeholder": "{\"server\": \"https://fortisoar.example.com\", \"auth_type\": \"api_key\", \"api_key\": \"<your-api-key>\"}",
           "description": "JSON object of the connector's configuration field values. Use a playbook variable or a vault reference for secrets."
+        },
+        {
+          "name": "version",
+          "title": "Connector Version",
+          "type": "text",
+          "editable": true,
+          "visible": true,
+          "required": false,
+          "placeholder": "1.2.3",
+          "description": "Version of the connector to configure. Leave blank to use the version it is already configured at. Needed the first time a connector is configured, when no version can be found."
         },
         {
           "name": "set_default",

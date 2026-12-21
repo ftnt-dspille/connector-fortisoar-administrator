@@ -189,7 +189,8 @@ def configure_connector(config, params):
     settings = json_value(params.get('settings'), 'settings', want=dict)
     if not isinstance(settings, dict):
         raise ConnectorError('settings must be a JSON object of field values')
-    made = client.connectors.upsert_configuration(connector, settings, name=name, default=False)
+    version = str(params.get('version') or '').strip() or None
+    made = client.connectors.upsert_configuration(connector, settings, name=name, version=version, default=False)
     if as_bool(params.get('set_default'), default=True):
         client.connectors.set_default_configuration(connector, name=name)
     result = {'connector': connector, 'config_name': name, 'config_id': plain(made).get('config_id')

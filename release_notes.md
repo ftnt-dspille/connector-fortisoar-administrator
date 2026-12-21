@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.5
+
+- Configure connector takes an optional Connector Version, to pin the version a configuration is created against. Left blank it uses the installed version, as before.
+
 ## 1.0.4
 
 - Import playbook collection with replace updates the collection in place (WorkflowCollectionsAPI.deploy). The earlier replace path (import_export replace=True) hard-deletes the collection and could leave it gone on a failed re-post.
