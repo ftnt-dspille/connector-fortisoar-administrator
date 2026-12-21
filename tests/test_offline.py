@@ -429,6 +429,19 @@ def test_fetch_bytes_reencodes_a_parsed_json_file_body(fake):
     assert json.loads(raw.decode('utf-8'))['type'] == 'workflow_collections'
 
 
+def test_fetch_bytes_reads_a_binary_body_from_the_raw_response(fake):
+    fake.get.return_value = mock.Mock(status_code=200, content=b'\x1f\x8b tar bytes')
+    with mock.patch.object(client_mod, 'file_iri_for', return_value='/api/3/files/x'):
+        assert client_mod.fetch_bytes(fake, '/api/3/files/x') == b'\x1f\x8b tar bytes'
+
+
+def test_fetch_bytes_refuses_a_file_that_cannot_be_read(fake):
+    fake.get.return_value = mock.Mock(status_code=404, content=b'')
+    with mock.patch.object(client_mod, 'file_iri_for', return_value='/api/3/files/x'):
+        with pytest.raises(client_mod.ConnectorError):
+            client_mod.fetch_bytes(fake, '/api/3/files/x')
+
+
 def test_configure_connector_passes_the_version_for_a_first_configuration(fake):
     fake.connectors.upsert_configuration.return_value = {'config_id': 'c1'}
     fake.connectors.healthcheck.return_value = {'status': 'Available', 'message': 'ok'}

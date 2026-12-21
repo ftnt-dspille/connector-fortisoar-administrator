@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.6
+
+- Install connector and Install solution pack read a tar or zip file from the appliance as raw bytes. Before, a binary file read through a file IRI failed with "response body is not valid JSON".
+
 ## 1.0.5
 
 - Configure connector takes an optional Connector Version, to pin the version a configuration is created against. Left blank it uses the installed version, as before.

@@ -18,11 +18,13 @@ Live-tested on a FortiSOAR 8.0 lab box, on objects the tests created and removed
 - `bulk_upsert_records`, `set_collection_playbooks_active`, `export_playbook_collection`,
   `import_playbook_collection` with Replace on, `list_pending_decisions`, `answer_pending_decision`,
   `discard_pending_decision`, `cancel_pending_decision`, `configure_connector`,
-  `healthcheck_connector`, `wait_for_run` (a finished run and a failed run) and the four option lists.
+  `healthcheck_connector`, `wait_for_run` (a finished run and a failed run), the four option lists,
+  `install_solution_pack` (a small pack file: its collection appeared) and `install_connector` (a connector
+  bundle: installed, active, then removed).
 
 Not live-tested yet:
 
-- `install_solution_pack`, `install_connector`.
+- `install_solution_pack` from a URL source, and a pack that carries schema changes.
 - `import_playbook_collection` with Replace off, using a collection that holds a real playbook. An
   empty-shell playbook is refused by the platform with a server error, with or without this connector.
 
@@ -30,11 +32,11 @@ Not live-tested yet:
 
 | Operation | Used by a use case | Live-tested |
 |---|---|---|
-| install_solution_pack | no | no |
+| install_solution_pack | no | yes (file) |
 | import_playbook_collection | no | Replace on only |
 | export_playbook_collection | yes (Deploy) | yes |
 | set_collection_playbooks_active | yes (Deploy) | yes |
-| install_connector | no | no |
+| install_connector | no | yes (file) |
 | configure_connector | no | yes |
 | healthcheck_connector | no | yes |
 | list_pending_decisions | yes (Answer) | yes |
@@ -56,3 +58,8 @@ cancel and wait for run still need a playbook that uses them.
 - **Numeric text.** FortiSOAR stores a numeric-looking value such as a decision id as a number, so
   playbook checks on it use `| string`.
 - **Debug.** A run keeps its step output only while the playbook has debug on, and a republish clears it.
+- **Installing over an existing connector.** Install connector with Replace off, on a connector that is
+  already installed, installs the next patch version beside it (1.0.3 became 1.0.4). Use Replace on to
+  upgrade in place.
+- **Solution pack from a file.** The import brings the pack's content in (its playbook collection appeared)
+  but does not list the pack in the installed-packs view; that view only tracks packs installed from Content Hub.

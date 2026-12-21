@@ -103,7 +103,13 @@ def fetch_bytes(client, source, verify=True):
     if text.lower().startswith(('http://', 'https://')):
         return download_url(text, verify=verify)
     iri = file_iri_for(client, text, verify=verify)
-    data = client.get(iri, headers={'Accept': 'application/octet-stream'})
+    # raise_on_status=False hands back the raw response, so a tar or zip body is read as bytes
+    # and not parsed as JSON by the pinned pyfsr (which only treats some types as binary).
+    data = client.get(iri, headers={'Accept': 'application/octet-stream'}, raise_on_status=False)
+    if hasattr(data, 'status_code') and hasattr(data, 'content'):
+        if data.status_code != 200:
+            raise ConnectorError('file %s could not be read (HTTP %s)' % (iri, data.status_code))
+        return bytes(data.content)
     if isinstance(data, (bytes, bytearray)):
         return bytes(data)
     if isinstance(data, str):

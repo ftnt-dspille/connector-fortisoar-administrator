@@ -1,6 +1,6 @@
 {
   "name": "fsr-admin-ops",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "label": "FortiSOAR Admin Ops",
   "description": "High-level FortiSOAR administration for playbooks: install solution packs and connectors, import, export and activate playbook collections, configure connectors and run health checks, list, answer, discard or cancel pending decisions, bulk upsert records, and wait for playbook runs. Built on pyfsr.",
   "publisher": "Community",
