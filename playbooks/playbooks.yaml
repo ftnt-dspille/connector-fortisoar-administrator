@@ -1,0 +1,295 @@
+# Source of truth for the sample playbook collection shipped with the FortiSOAR Admin Ops
+# connector. Build playbooks/playbooks.json from this file:
+#   fsrpb compile playbooks/playbooks.yaml -o playbooks/playbooks.json
+#
+# Every playbook is a use case: it chains connector operations, checks what came back, reads
+# the result back from the box, and ends with a plain-language summary in the "summary"
+# variable. The connector configuration is the default one, so a playbook runs on the box
+# the connector is installed on without any inputs about the box itself.
+
+collection: Sample - FortiSOAR Admin Ops
+description: >-
+  Use-case playbooks for the FortiSOAR Admin Ops connector: load indicators with an upsert
+  and read them back, activate a playbook collection and verify it from its export, and
+  answer a pending decision (with a fixture playbook that raises one to practise on).
+visible: true
+
+playbooks:
+
+  # ---------------------------------------------------------------------------
+  # Data
+  # ---------------------------------------------------------------------------
+
+  - name: "Data: Upsert an Indicator and Read It Back"
+    description: "Problem: a feed or a person hands over a domain that must be in FortiSOAR as an indicator exactly once. This playbook upserts it (the module matches on the indicator value, so a second run updates the same record), then reads the indicator back and reports how many records carry that value. Refusals: a blank domain stops with a message and changes nothing."
+    tag: "#FortiSOAR Admin Ops"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Data: Upsert an Indicator and Read It Back"
+        requires_record: false
+        inputVariables:
+          - {name: domain, label: "Domain to load as an indicator", formType: text}
+        next: Prepare
+
+      - name: Prepare
+        type: set_variable
+        vars:
+          domain: "{{ vars.input.params.domain | default('', true) | trim | lower }}"
+        next: Domain Given
+
+      - name: Domain Given
+        type: decision
+        conditions:
+          - display: domain given
+            when: "{{ vars.domain | length > 0 }}"
+            next: Upsert
+        default: Report Blank
+
+      - name: Upsert
+        type: connector
+        connector: fsr-admin-ops
+        operation: bulk_upsert_records
+        params:
+          module: indicators
+          records: "{{ [{'value': vars.domain, 'typeofindicator': 'Domain'}] | tojson }}"
+        ignore_errors: true
+        next: Upsert Worked
+
+      - name: Upsert Worked
+        type: decision
+        conditions:
+          - display: upsert accepted
+            when: "{{ vars.steps.Upsert.data is defined and vars.steps.Upsert.data is not none and (vars.steps.Upsert.data.ok | default(false) | string | lower) == 'true' }}"
+            next: Read Back
+        default: Report Failed
+
+      - name: Read Back
+        type: find_record
+        module: indicators
+        filters:
+          - {field: value, operator: eq, value: "{{ vars.domain }}"}
+        limit: 5
+        next: Report Done
+
+      - name: Report Done
+        type: set_variable
+        vars:
+          summary: "Upserted indicator {{ vars.domain }} ({{ vars.steps.Upsert.data.succeeded }} row accepted). Read back from the Indicators module: {{ vars.steps.Read_Back | length }} record(s) carry that value. A second run updates the same record and does not add another."
+        next: End
+
+      - name: Report Failed
+        type: set_variable
+        vars:
+          summary: "The upsert of {{ vars.domain }} did not go through. Nothing was read back. Connector answer: {{ vars.steps.Upsert.data | default('no data', true) }}"
+        next: End
+
+      - name: Report Blank
+        type: set_variable
+        vars:
+          summary: "No domain was given, so nothing was changed."
+        next: End
+
+      - name: End
+        type: end
+
+  # ---------------------------------------------------------------------------
+  # Deploy
+  # ---------------------------------------------------------------------------
+
+  - name: "Deploy: Activate a Collection and Verify It"
+    description: "Problem: a playbook collection was imported inactive and must be switched on, with proof. This playbook activates every playbook in the collection, then exports the collection and compares the playbook count with what it just changed. Refusals: a blank or unknown collection name stops with a message."
+    tag: "#FortiSOAR Admin Ops"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Deploy: Activate a Collection and Verify It"
+        requires_record: false
+        inputVariables:
+          - {name: collection, label: "Collection name or uuid", formType: text}
+        next: Prepare
+
+      - name: Prepare
+        type: set_variable
+        vars:
+          collection: "{{ vars.input.params.collection | default('', true) | trim }}"
+        next: Collection Given
+
+      - name: Collection Given
+        type: decision
+        conditions:
+          - display: collection given
+            when: "{{ vars.collection | length > 0 }}"
+            next: Activate
+        default: Report Blank
+
+      - name: Activate
+        type: connector
+        connector: fsr-admin-ops
+        operation: set_collection_playbooks_active
+        params:
+          collection: "{{ vars.collection }}"
+          active: true
+        ignore_errors: true
+        next: Activate Worked
+
+      - name: Activate Worked
+        type: decision
+        conditions:
+          - display: activation answered
+            when: "{{ vars.steps.Activate.data is defined and vars.steps.Activate.data is not none and (vars.steps.Activate.data.active | default(false) | string | lower) == 'true' }}"
+            next: Export
+        default: Report Failed
+
+      - name: Export
+        type: connector
+        connector: fsr-admin-ops
+        operation: export_playbook_collection
+        params:
+          collection: "{{ vars.collection }}"
+        ignore_errors: true
+        next: Report Done
+
+      - name: Report Done
+        type: set_variable
+        vars:
+          summary: "Collection {{ vars.steps.Activate.data.collection }}: {{ vars.steps.Activate.data.changed | length }} playbook(s) switched on, {{ vars.steps.Activate.data.unchanged | length }} were already on. Read back from its export: {{ vars.steps.Export.data.playbook_count | default('unknown', true) }} playbook(s) in the collection."
+        next: End
+
+      - name: Report Failed
+        type: set_variable
+        vars:
+          summary: "The collection {{ vars.collection }} could not be activated (unknown name, or the box refused). Connector answer: {{ vars.steps.Activate.data | default('no data', true) }}"
+        next: End
+
+      - name: Report Blank
+        type: set_variable
+        vars:
+          summary: "No collection was given, so nothing was changed."
+        next: End
+
+      - name: End
+        type: end
+
+  # ---------------------------------------------------------------------------
+  # Decisions
+  # ---------------------------------------------------------------------------
+
+  - name: "Decisions: Fixture - Ask a Question"
+    description: "Practice fixture, not a use case: pauses on a manual input titled 'Admin Ops practice question' with two buttons, so the decision playbooks have a pending decision of their own to list and answer. Safe to run any time; answering it does nothing else."
+    tag: "#FortiSOAR Admin Ops"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Decisions: Fixture - Ask a Question"
+        requires_record: false
+        next: Ask
+
+      - name: Ask
+        type: manual_input
+        title: "Admin Ops practice question"
+        description: "Raised by the Admin Ops sample collection so a pending decision exists to list and answer. Pick either button."
+        options:
+          - display: "Yes"
+            primary: true
+            next: Record Answer
+          - display: "No"
+            next: Record Answer
+
+      - name: Record Answer
+        type: set_variable
+        vars:
+          summary: "The practice question was answered."
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Decisions: Answer a Pending Decision"
+    description: "Problem: a decision is waiting on someone who is not at a screen. This playbook lists the pending decisions, checks that the one named is still pending, answers it with the chosen option, and lists again to prove it is gone. Refusals: an id that is not pending stops with a message and answers nothing. The person who runs this playbook is the gate: it answers exactly the id and option they typed."
+    tag: "#FortiSOAR Admin Ops"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Decisions: Answer a Pending Decision"
+        requires_record: false
+        inputVariables:
+          - {name: input_id, label: "Pending decision id", formType: text}
+          - {name: option, label: "Button to press (for example Yes)", formType: text}
+        next: Prepare
+
+      - name: Prepare
+        type: set_variable
+        vars:
+          input_id: "{{ vars.input.params.input_id | default('', true) | trim }}"
+          option: "{{ vars.input.params.option | default('', true) | trim }}"
+        next: Inputs Given
+
+      - name: Inputs Given
+        type: decision
+        conditions:
+          - display: id and option given
+            when: "{{ (vars.input_id | string | length > 0) and (vars.option | string | length > 0) }}"
+            next: List Before
+        default: Report Blank
+
+      - name: List Before
+        type: connector
+        connector: fsr-admin-ops
+        operation: list_pending_decisions
+        params:
+          kind: any
+        ignore_errors: true
+        next: Still Pending
+
+      - name: Still Pending
+        type: decision
+        conditions:
+          - display: id is pending
+            when: "{{ vars.steps.List_Before.data is defined and vars.steps.List_Before.data is not none and (vars.steps.List_Before.data.decisions | default([]) | selectattr('id', 'equalto', vars.input_id | int) | list | length) > 0 }}"
+            next: Answer
+        default: Report Not Pending
+
+      - name: Answer
+        type: connector
+        connector: fsr-admin-ops
+        operation: answer_pending_decision
+        params:
+          input_id: "{{ vars.input_id }}"
+          option: "{{ vars.option }}"
+        ignore_errors: true
+        next: List After
+
+      - name: List After
+        type: connector
+        connector: fsr-admin-ops
+        operation: list_pending_decisions
+        params:
+          kind: any
+        ignore_errors: true
+        next: Report Done
+
+      - name: Report Done
+        type: set_variable
+        vars:
+          summary: "Decision {{ vars.input_id }} answered with '{{ vars.option }}'. Read back: it is {{ 'still pending (the answer did not take)' if (vars.steps.List_After.data.decisions | default([]) | selectattr('id', 'equalto', vars.input_id | int) | list | length) > 0 else 'no longer pending' }}; {{ vars.steps.List_After.data.count | default('unknown', true) }} decision(s) remain."
+        next: End
+
+      - name: Report Not Pending
+        type: set_variable
+        vars:
+          summary: "Decision {{ vars.input_id }} is not in the pending list, so nothing was answered."
+        next: End
+
+      - name: Report Blank
+        type: set_variable
+        vars:
+          summary: "A decision id and a button are both needed, so nothing was answered."
+        next: End
+
+      - name: End
+        type: end

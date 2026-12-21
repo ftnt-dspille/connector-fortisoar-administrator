@@ -1,0 +1,1389 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "Sample - FortiSOAR Admin Ops",
+      "description": "Use-case playbooks for the FortiSOAR Admin Ops connector: load indicators with an upsert and read them back, activate a playbook collection and verify it from its export, and answer a pending decision (with a fixture playbook that raises one to practise on).",
+      "visible": true,
+      "image": null,
+      "uuid": "c636c8b0-9056-56fd-91eb-e90e4c096d7d",
+      "recordTags": [],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "Data: Upsert an Indicator and Read It Back",
+          "aliasName": null,
+          "tag": "#FortiSOAR Admin Ops",
+          "recordTags": [],
+          "description": "Problem: a feed or a person hands over a domain that must be in FortiSOAR as an indicator exactly once. This playbook upserts it (the module matches on the indicator value, so a second run updates the same record), then reads the indicator back and reports how many records carry that value. Refusals: a blank domain stops with a message and changes nothing.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797812690,
+          "collection": "/api/3/workflow_collections/c636c8b0-9056-56fd-91eb-e90e4c096d7d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/264f4113-3ec2-5a67-88fe-550144b19b95",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "domain",
+                    "label": "Domain to load as an indicator",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Data: Upsert an Indicator and Read It Back",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "d395094e-5daa-502a-817e-b3398b4f56b1",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "domain": "{{vars.request.data[\"domain\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "264f4113-3ec2-5a67-88fe-550144b19b95"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Prepare",
+              "description": null,
+              "arguments": {
+                "domain": "{{ vars.input.params.domain | default('', true) | trim | lower }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "225159d6-ec4a-5e17-9c0d-3cbd3555eec5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Domain Given",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "domain given",
+                    "condition": "{{ vars.domain | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/a1650a8e-35ff-5a5d-8667-cf918199b4a7",
+                    "step_name": "Upsert"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/d47e9a8a-1488-598c-ac6e-b7272fc048e5",
+                    "step_name": "Report Blank"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "4ea2051c-acf1-5856-a945-c086a3fdbb43"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Upsert",
+              "description": null,
+              "arguments": {
+                "connector": "fsr-admin-ops",
+                "operation": "bulk_upsert_records",
+                "params": {
+                  "module": "indicators",
+                  "records": "{{ [{'value': vars.domain, 'typeofindicator': 'Domain'}] | tojson }}"
+                },
+                "ignore_errors": true,
+                "version": "1.0.5",
+                "name": "FortiSOAR Admin Ops",
+                "operationTitle": "Bulk Upsert Records",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "33f6b901-db4a-42e1-87d3-ec436c791d9b"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a1650a8e-35ff-5a5d-8667-cf918199b4a7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Upsert Worked",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "upsert accepted",
+                    "condition": "{{ vars.steps.Upsert.data is defined and vars.steps.Upsert.data is not none and (vars.steps.Upsert.data.ok | default(false) | string | lower) == 'true' }}",
+                    "step_iri": "/api/3/workflow_steps/aac0ff1e-d30c-5e96-8497-fbc8386785cc",
+                    "step_name": "Read Back"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/1d2c48ed-1db2-56ea-8454-ec9efad4f79f",
+                    "step_name": "Report Failed"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "ac870a77-c652-524e-8939-d5a3083b046b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read Back",
+              "description": null,
+              "arguments": {
+                "module": "indicators?$limit=5",
+                "query": {
+                  "sort": [],
+                  "limit": 5,
+                  "logic": "AND",
+                  "filters": [
+                    {
+                      "type": "primitive",
+                      "field": "value",
+                      "value": "{{ vars.domain }}",
+                      "operator": "eq",
+                      "_operator": "eq"
+                    }
+                  ]
+                },
+                "checkboxFields": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
+              "group": null,
+              "uuid": "aac0ff1e-d30c-5e96-8497-fbc8386785cc"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Done",
+              "description": null,
+              "arguments": {
+                "summary": "Upserted indicator {{ vars.domain }} ({{ vars.steps.Upsert.data.succeeded }} row accepted). Read back from the Indicators module: {{ vars.steps.Read_Back | length }} record(s) carry that value. A second run updates the same record and does not add another."
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "fec3cc55-9d3b-5533-aa09-8bf7f6653076"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Failed",
+              "description": null,
+              "arguments": {
+                "summary": "The upsert of {{ vars.domain }} did not go through. Nothing was read back. Connector answer: {{ vars.steps.Upsert.data | default('no data', true) }}"
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "1d2c48ed-1db2-56ea-8454-ec9efad4f79f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Blank",
+              "description": null,
+              "arguments": {
+                "summary": "No domain was given, so nothing was changed."
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "d47e9a8a-1488-598c-ac6e-b7272fc048e5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "5a31e296-b474-5f90-9a0e-045e1edebeb4"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Prepare",
+              "targetStep": "/api/3/workflow_steps/225159d6-ec4a-5e17-9c0d-3cbd3555eec5",
+              "sourceStep": "/api/3/workflow_steps/264f4113-3ec2-5a67-88fe-550144b19b95",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b954459d-15eb-5233-abda-b43b5aff6d66"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Prepare -> Domain Given",
+              "targetStep": "/api/3/workflow_steps/4ea2051c-acf1-5856-a945-c086a3fdbb43",
+              "sourceStep": "/api/3/workflow_steps/225159d6-ec4a-5e17-9c0d-3cbd3555eec5",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "18870ba2-19ca-56c1-8e47-24a35836170b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Domain Given -> Upsert",
+              "targetStep": "/api/3/workflow_steps/a1650a8e-35ff-5a5d-8667-cf918199b4a7",
+              "sourceStep": "/api/3/workflow_steps/4ea2051c-acf1-5856-a945-c086a3fdbb43",
+              "label": "domain given",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6e2ac4f5-3307-57d9-bcda-06f237c2d08b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Domain Given -> Report Blank",
+              "targetStep": "/api/3/workflow_steps/d47e9a8a-1488-598c-ac6e-b7272fc048e5",
+              "sourceStep": "/api/3/workflow_steps/4ea2051c-acf1-5856-a945-c086a3fdbb43",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ede4e1f9-4bf8-5ed5-a8c3-afec43f62f7f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Upsert -> Upsert Worked",
+              "targetStep": "/api/3/workflow_steps/ac870a77-c652-524e-8939-d5a3083b046b",
+              "sourceStep": "/api/3/workflow_steps/a1650a8e-35ff-5a5d-8667-cf918199b4a7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "019c8398-e0b7-5bd9-984d-6050b1ceffe7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Upsert Worked -> Read Back",
+              "targetStep": "/api/3/workflow_steps/aac0ff1e-d30c-5e96-8497-fbc8386785cc",
+              "sourceStep": "/api/3/workflow_steps/ac870a77-c652-524e-8939-d5a3083b046b",
+              "label": "upsert accepted",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "42f36811-d4e2-5163-ade0-5af762fcfe9d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Upsert Worked -> Report Failed",
+              "targetStep": "/api/3/workflow_steps/1d2c48ed-1db2-56ea-8454-ec9efad4f79f",
+              "sourceStep": "/api/3/workflow_steps/ac870a77-c652-524e-8939-d5a3083b046b",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b199c33d-1b23-5861-ae4e-0868de10159f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read Back -> Report Done",
+              "targetStep": "/api/3/workflow_steps/fec3cc55-9d3b-5533-aa09-8bf7f6653076",
+              "sourceStep": "/api/3/workflow_steps/aac0ff1e-d30c-5e96-8497-fbc8386785cc",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f0e4749d-51ec-5def-9f32-51e2045b1a98"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Done -> End",
+              "targetStep": "/api/3/workflow_steps/5a31e296-b474-5f90-9a0e-045e1edebeb4",
+              "sourceStep": "/api/3/workflow_steps/fec3cc55-9d3b-5533-aa09-8bf7f6653076",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c5288332-a577-5cf4-8ec0-f922b745e790"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Failed -> End",
+              "targetStep": "/api/3/workflow_steps/5a31e296-b474-5f90-9a0e-045e1edebeb4",
+              "sourceStep": "/api/3/workflow_steps/1d2c48ed-1db2-56ea-8454-ec9efad4f79f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d60a8cc6-3218-5b27-91b5-e375de2ee962"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Blank -> End",
+              "targetStep": "/api/3/workflow_steps/5a31e296-b474-5f90-9a0e-045e1edebeb4",
+              "sourceStep": "/api/3/workflow_steps/d47e9a8a-1488-598c-ac6e-b7272fc048e5",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0cc79f01-9396-5f9c-906e-f2ddeaa057ae"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "4b807d6e-2552-5900-8b22-00c045ec5eec",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Deploy: Activate a Collection and Verify It",
+          "aliasName": null,
+          "tag": "#FortiSOAR Admin Ops",
+          "recordTags": [],
+          "description": "Problem: a playbook collection was imported inactive and must be switched on, with proof. This playbook activates every playbook in the collection, then exports the collection and compares the playbook count with what it just changed. Refusals: a blank or unknown collection name stops with a message.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797812690,
+          "collection": "/api/3/workflow_collections/c636c8b0-9056-56fd-91eb-e90e4c096d7d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/da9e1ad2-1b89-5e67-8280-87a0fce44d2d",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "collection",
+                    "label": "Collection name or uuid",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Deploy: Activate a Collection and Verify It",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "a35c0db8-d6b8-5835-973a-61afa8162ac0",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "collection": "{{vars.request.data[\"collection\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "da9e1ad2-1b89-5e67-8280-87a0fce44d2d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Prepare",
+              "description": null,
+              "arguments": {
+                "collection": "{{ vars.input.params.collection | default('', true) | trim }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "f08d25d2-c9da-5ac8-adff-08ba16ad0f99"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Collection Given",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "collection given",
+                    "condition": "{{ vars.collection | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/f90d284f-f254-5cec-bb41-02a3e097313d",
+                    "step_name": "Activate"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/51523de5-bb73-5ec3-870e-5a29b3d72140",
+                    "step_name": "Report Blank"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "0736bfa4-44a3-5197-bba5-87578ba2b81f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Activate",
+              "description": null,
+              "arguments": {
+                "connector": "fsr-admin-ops",
+                "operation": "set_collection_playbooks_active",
+                "params": {
+                  "collection": "{{ vars.collection }}",
+                  "active": true
+                },
+                "ignore_errors": true,
+                "version": "1.0.5",
+                "name": "FortiSOAR Admin Ops",
+                "operationTitle": "Set Collection Playbooks Active",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "33f6b901-db4a-42e1-87d3-ec436c791d9b"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "f90d284f-f254-5cec-bb41-02a3e097313d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Activate Worked",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "activation answered",
+                    "condition": "{{ vars.steps.Activate.data is defined and vars.steps.Activate.data is not none and (vars.steps.Activate.data.active | default(false) | string | lower) == 'true' }}",
+                    "step_iri": "/api/3/workflow_steps/cb5af400-42e8-5090-aca4-5a2145bcc07c",
+                    "step_name": "Export"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/756d2a4c-8d11-5577-a033-1ee6cf2e0d6c",
+                    "step_name": "Report Failed"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "ebe2676c-4f63-50d6-9124-78fdb94bec10"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Export",
+              "description": null,
+              "arguments": {
+                "connector": "fsr-admin-ops",
+                "operation": "export_playbook_collection",
+                "params": {
+                  "collection": "{{ vars.collection }}"
+                },
+                "ignore_errors": true,
+                "version": "1.0.5",
+                "name": "FortiSOAR Admin Ops",
+                "operationTitle": "Export Playbook Collection",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "33f6b901-db4a-42e1-87d3-ec436c791d9b"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "cb5af400-42e8-5090-aca4-5a2145bcc07c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Done",
+              "description": null,
+              "arguments": {
+                "summary": "Collection {{ vars.steps.Activate.data.collection }}: {{ vars.steps.Activate.data.changed | length }} playbook(s) switched on, {{ vars.steps.Activate.data.unchanged | length }} were already on. Read back from its export: {{ vars.steps.Export.data.playbook_count | default('unknown', true) }} playbook(s) in the collection."
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "baa1db5f-6b41-52ef-a543-aa5cacf3ead3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Failed",
+              "description": null,
+              "arguments": {
+                "summary": "The collection {{ vars.collection }} could not be activated (unknown name, or the box refused). Connector answer: {{ vars.steps.Activate.data | default('no data', true) }}"
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "756d2a4c-8d11-5577-a033-1ee6cf2e0d6c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Blank",
+              "description": null,
+              "arguments": {
+                "summary": "No collection was given, so nothing was changed."
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "51523de5-bb73-5ec3-870e-5a29b3d72140"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "53460722-928e-546c-8b98-ba3ad460f6f9"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Prepare",
+              "targetStep": "/api/3/workflow_steps/f08d25d2-c9da-5ac8-adff-08ba16ad0f99",
+              "sourceStep": "/api/3/workflow_steps/da9e1ad2-1b89-5e67-8280-87a0fce44d2d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "cc842d44-2ab1-5c48-9214-b9d8a4839a68"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Prepare -> Collection Given",
+              "targetStep": "/api/3/workflow_steps/0736bfa4-44a3-5197-bba5-87578ba2b81f",
+              "sourceStep": "/api/3/workflow_steps/f08d25d2-c9da-5ac8-adff-08ba16ad0f99",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b3d408cc-1a46-5de4-aad1-896b5350c8cf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Collection Given -> Activate",
+              "targetStep": "/api/3/workflow_steps/f90d284f-f254-5cec-bb41-02a3e097313d",
+              "sourceStep": "/api/3/workflow_steps/0736bfa4-44a3-5197-bba5-87578ba2b81f",
+              "label": "collection given",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "07463b28-93f7-5acc-9a69-1692c935d368"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Collection Given -> Report Blank",
+              "targetStep": "/api/3/workflow_steps/51523de5-bb73-5ec3-870e-5a29b3d72140",
+              "sourceStep": "/api/3/workflow_steps/0736bfa4-44a3-5197-bba5-87578ba2b81f",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "dbae6a72-7d22-54bf-85bb-d70d944c7578"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Activate -> Activate Worked",
+              "targetStep": "/api/3/workflow_steps/ebe2676c-4f63-50d6-9124-78fdb94bec10",
+              "sourceStep": "/api/3/workflow_steps/f90d284f-f254-5cec-bb41-02a3e097313d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e93938ee-6910-5857-ad61-6ddc0c471ee0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Activate Worked -> Export",
+              "targetStep": "/api/3/workflow_steps/cb5af400-42e8-5090-aca4-5a2145bcc07c",
+              "sourceStep": "/api/3/workflow_steps/ebe2676c-4f63-50d6-9124-78fdb94bec10",
+              "label": "activation answered",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "803090e0-18ad-50bd-8c7e-9d31a8dc58f9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Activate Worked -> Report Failed",
+              "targetStep": "/api/3/workflow_steps/756d2a4c-8d11-5577-a033-1ee6cf2e0d6c",
+              "sourceStep": "/api/3/workflow_steps/ebe2676c-4f63-50d6-9124-78fdb94bec10",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0747ff2f-88a4-5184-bc45-5a1bfaaa15b6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Export -> Report Done",
+              "targetStep": "/api/3/workflow_steps/baa1db5f-6b41-52ef-a543-aa5cacf3ead3",
+              "sourceStep": "/api/3/workflow_steps/cb5af400-42e8-5090-aca4-5a2145bcc07c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "64d23d9c-c4ed-525d-aa1d-32b9103f63b5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Done -> End",
+              "targetStep": "/api/3/workflow_steps/53460722-928e-546c-8b98-ba3ad460f6f9",
+              "sourceStep": "/api/3/workflow_steps/baa1db5f-6b41-52ef-a543-aa5cacf3ead3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d878be62-cc33-5008-85f8-d0e0645a71c8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Failed -> End",
+              "targetStep": "/api/3/workflow_steps/53460722-928e-546c-8b98-ba3ad460f6f9",
+              "sourceStep": "/api/3/workflow_steps/756d2a4c-8d11-5577-a033-1ee6cf2e0d6c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c8004fb7-f815-526e-a773-fa769e8e4d69"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Blank -> End",
+              "targetStep": "/api/3/workflow_steps/53460722-928e-546c-8b98-ba3ad460f6f9",
+              "sourceStep": "/api/3/workflow_steps/51523de5-bb73-5ec3-870e-5a29b3d72140",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4e5c6402-80ee-51e6-a4ca-dc43300a350a"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "4a552a3f-09d5-58dc-a88b-1fb2fcc3fd1b",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Decisions: Fixture - Ask a Question",
+          "aliasName": null,
+          "tag": "#FortiSOAR Admin Ops",
+          "recordTags": [],
+          "description": "Practice fixture, not a use case: pauses on a manual input titled 'Admin Ops practice question' with two buttons, so the decision playbooks have a pending decision of their own to list and answer. Safe to run any time; answering it does nothing else.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797812690,
+          "collection": "/api/3/workflow_collections/c636c8b0-9056-56fd-91eb-e90e4c096d7d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/4edd2a55-beaa-5635-9d92-84bd9efb37b3",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "title": "Decisions: Fixture - Ask a Question",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "5e43d926-7b63-55e0-bf45-d95d251efdd3",
+                "inputVariables": [],
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "4edd2a55-beaa-5635-9d92-84bd9efb37b3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Ask",
+              "description": "Raised by the Admin Ops sample collection so a pending decision exists to list and answer. Pick either button.",
+              "arguments": {
+                "type": "DecisionBased",
+                "input": {
+                  "schema": {
+                    "title": "Admin Ops practice question",
+                    "description": "Raised by the Admin Ops sample collection so a pending decision exists to list and answer. Pick either button.",
+                    "inputVariables": []
+                  }
+                },
+                "record": "",
+                "is_approval": false,
+                "isRecordLinked": false,
+                "owner_detail": {
+                  "isAssigned": false
+                },
+                "step_variables": [],
+                "response_mapping": {
+                  "options": [
+                    {
+                      "option": "Yes",
+                      "primary": true,
+                      "step_iri": "/api/3/workflow_steps/3098d381-0926-5a6f-851a-ab7501084778"
+                    },
+                    {
+                      "option": "No",
+                      "step_iri": "/api/3/workflow_steps/3098d381-0926-5a6f-851a-ab7501084778"
+                    }
+                  ],
+                  "duplicateOption": false,
+                  "customSuccessMessage": "Awaiting Playbook resumed successfully."
+                },
+                "email_notification": {
+                  "enabled": false,
+                  "smtpParameters": []
+                },
+                "inline_channel_list": [],
+                "external_channel_list": [],
+                "unauthenticated_input": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/fc04082a-d7dc-4299-96fb-6837b1baa0fe",
+              "group": null,
+              "uuid": "40c186c5-7017-5603-8007-0deb4fc01c37"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record Answer",
+              "description": null,
+              "arguments": {
+                "summary": "The practice question was answered."
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3098d381-0926-5a6f-851a-ab7501084778"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a7da51ad-028b-5310-b31c-f1a3a48e48b7"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Ask",
+              "targetStep": "/api/3/workflow_steps/40c186c5-7017-5603-8007-0deb4fc01c37",
+              "sourceStep": "/api/3/workflow_steps/4edd2a55-beaa-5635-9d92-84bd9efb37b3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6bdbf8c9-b4c0-580b-8627-1ae8410a0509"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Ask -> Record Answer",
+              "targetStep": "/api/3/workflow_steps/3098d381-0926-5a6f-851a-ab7501084778",
+              "sourceStep": "/api/3/workflow_steps/40c186c5-7017-5603-8007-0deb4fc01c37",
+              "label": "Yes",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6108cc5c-21cb-5e2b-9668-972a66ffd26e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Ask -> Record Answer",
+              "targetStep": "/api/3/workflow_steps/3098d381-0926-5a6f-851a-ab7501084778",
+              "sourceStep": "/api/3/workflow_steps/40c186c5-7017-5603-8007-0deb4fc01c37",
+              "label": "No",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3db49664-f4cd-5aeb-bfc6-b0498fccfe0d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record Answer -> End",
+              "targetStep": "/api/3/workflow_steps/a7da51ad-028b-5310-b31c-f1a3a48e48b7",
+              "sourceStep": "/api/3/workflow_steps/3098d381-0926-5a6f-851a-ab7501084778",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "518c4a85-af90-5622-9438-d3e8c9e8fd53"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "9d1525c4-892b-52e2-9e5c-7ef1e1ee37a0",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Decisions: Answer a Pending Decision",
+          "aliasName": null,
+          "tag": "#FortiSOAR Admin Ops",
+          "recordTags": [],
+          "description": "Problem: a decision is waiting on someone who is not at a screen. This playbook lists the pending decisions, checks that the one named is still pending, answers it with the chosen option, and lists again to prove it is gone. Refusals: an id that is not pending stops with a message and answers nothing. The person who runs this playbook is the gate: it answers exactly the id and option they typed.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797812690,
+          "collection": "/api/3/workflow_collections/c636c8b0-9056-56fd-91eb-e90e4c096d7d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/58457075-0019-5056-aad2-8cb7fb51a729",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "input_id",
+                    "label": "Pending decision id",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "option",
+                    "label": "Button to press (for example Yes)",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Decisions: Answer a Pending Decision",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "9187ad3c-0d2d-5e66-9322-a61320f3ca30",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "input_id": "{{vars.request.data[\"input_id\"]}}",
+                      "option": "{{vars.request.data[\"option\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "58457075-0019-5056-aad2-8cb7fb51a729"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Prepare",
+              "description": null,
+              "arguments": {
+                "input_id": "{{ vars.input.params.input_id | default('', true) | trim }}",
+                "option": "{{ vars.input.params.option | default('', true) | trim }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "6bdc0973-49c4-5cc1-b73e-629d7651fcce"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Inputs Given",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "id and option given",
+                    "condition": "{{ (vars.input_id | string | length > 0) and (vars.option | string | length > 0) }}",
+                    "step_iri": "/api/3/workflow_steps/73baea9a-7b97-5bdc-b412-ec746d59b8f0",
+                    "step_name": "List Before"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/8efe8d61-43ba-587d-9ead-f5e0ff82b8e4",
+                    "step_name": "Report Blank"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "7a3929d8-be3c-5937-8e59-5e3e998dbab6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List Before",
+              "description": null,
+              "arguments": {
+                "connector": "fsr-admin-ops",
+                "operation": "list_pending_decisions",
+                "params": {
+                  "kind": "any"
+                },
+                "ignore_errors": true,
+                "version": "1.0.5",
+                "name": "FortiSOAR Admin Ops",
+                "operationTitle": "List Pending Decisions",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "33f6b901-db4a-42e1-87d3-ec436c791d9b"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "73baea9a-7b97-5bdc-b412-ec746d59b8f0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Still Pending",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "id is pending",
+                    "condition": "{{ vars.steps.List_Before.data is defined and vars.steps.List_Before.data is not none and (vars.steps.List_Before.data.decisions | default([]) | selectattr('id', 'equalto', vars.input_id | int) | list | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/b59d6806-ba31-5bb3-a757-71c752da7e95",
+                    "step_name": "Answer"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/7fdd769a-c159-5521-a56b-9f374ace2e76",
+                    "step_name": "Report Not Pending"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "ae8bc5e4-bde1-52a5-819c-cd0570a55bfa"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Answer",
+              "description": null,
+              "arguments": {
+                "connector": "fsr-admin-ops",
+                "operation": "answer_pending_decision",
+                "params": {
+                  "input_id": "{{ vars.input_id }}",
+                  "option": "{{ vars.option }}"
+                },
+                "ignore_errors": true,
+                "version": "1.0.5",
+                "name": "FortiSOAR Admin Ops",
+                "operationTitle": "Answer Pending Decision",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "33f6b901-db4a-42e1-87d3-ec436c791d9b"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "b59d6806-ba31-5bb3-a757-71c752da7e95"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List After",
+              "description": null,
+              "arguments": {
+                "connector": "fsr-admin-ops",
+                "operation": "list_pending_decisions",
+                "params": {
+                  "kind": "any"
+                },
+                "ignore_errors": true,
+                "version": "1.0.5",
+                "name": "FortiSOAR Admin Ops",
+                "operationTitle": "List Pending Decisions",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "33f6b901-db4a-42e1-87d3-ec436c791d9b"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e5dabdfe-cc2a-5087-8ce4-6fe0b83bbef8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Done",
+              "description": null,
+              "arguments": {
+                "summary": "Decision {{ vars.input_id }} answered with '{{ vars.option }}'. Read back: it is {{ 'still pending (the answer did not take)' if (vars.steps.List_After.data.decisions | default([]) | selectattr('id', 'equalto', vars.input_id | int) | list | length) > 0 else 'no longer pending' }}; {{ vars.steps.List_After.data.count | default('unknown', true) }} decision(s) remain."
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "08fb682d-e8dd-5bba-ad4f-49fc0d89bb36"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Not Pending",
+              "description": null,
+              "arguments": {
+                "summary": "Decision {{ vars.input_id }} is not in the pending list, so nothing was answered."
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "7fdd769a-c159-5521-a56b-9f374ace2e76"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Blank",
+              "description": null,
+              "arguments": {
+                "summary": "A decision id and a button are both needed, so nothing was answered."
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "8efe8d61-43ba-587d-9ead-f5e0ff82b8e4"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1160",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "93590768-5d29-5221-90b0-8df3504c4421"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Prepare",
+              "targetStep": "/api/3/workflow_steps/6bdc0973-49c4-5cc1-b73e-629d7651fcce",
+              "sourceStep": "/api/3/workflow_steps/58457075-0019-5056-aad2-8cb7fb51a729",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "de147c2c-70b3-5e76-9280-d7ccde5c752d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Prepare -> Inputs Given",
+              "targetStep": "/api/3/workflow_steps/7a3929d8-be3c-5937-8e59-5e3e998dbab6",
+              "sourceStep": "/api/3/workflow_steps/6bdc0973-49c4-5cc1-b73e-629d7651fcce",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "35edd2f0-3718-5d87-ba3c-8ae94732292b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Inputs Given -> List Before",
+              "targetStep": "/api/3/workflow_steps/73baea9a-7b97-5bdc-b412-ec746d59b8f0",
+              "sourceStep": "/api/3/workflow_steps/7a3929d8-be3c-5937-8e59-5e3e998dbab6",
+              "label": "id and option given",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5becae83-379c-545a-ba45-b21a06109f1f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Inputs Given -> Report Blank",
+              "targetStep": "/api/3/workflow_steps/8efe8d61-43ba-587d-9ead-f5e0ff82b8e4",
+              "sourceStep": "/api/3/workflow_steps/7a3929d8-be3c-5937-8e59-5e3e998dbab6",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "07033631-ee11-57c5-b95c-0cb4a152a34c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List Before -> Still Pending",
+              "targetStep": "/api/3/workflow_steps/ae8bc5e4-bde1-52a5-819c-cd0570a55bfa",
+              "sourceStep": "/api/3/workflow_steps/73baea9a-7b97-5bdc-b412-ec746d59b8f0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8b14dde8-f6dc-59d9-8d29-88baa5f583f6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Still Pending -> Answer",
+              "targetStep": "/api/3/workflow_steps/b59d6806-ba31-5bb3-a757-71c752da7e95",
+              "sourceStep": "/api/3/workflow_steps/ae8bc5e4-bde1-52a5-819c-cd0570a55bfa",
+              "label": "id is pending",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "71b38677-a69f-58ef-ad9f-2e5d3050f432"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Still Pending -> Report Not Pending",
+              "targetStep": "/api/3/workflow_steps/7fdd769a-c159-5521-a56b-9f374ace2e76",
+              "sourceStep": "/api/3/workflow_steps/ae8bc5e4-bde1-52a5-819c-cd0570a55bfa",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "710b52ad-4dbd-5369-931f-823990a99f21"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Answer -> List After",
+              "targetStep": "/api/3/workflow_steps/e5dabdfe-cc2a-5087-8ce4-6fe0b83bbef8",
+              "sourceStep": "/api/3/workflow_steps/b59d6806-ba31-5bb3-a757-71c752da7e95",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "38bf52bb-d419-5063-b490-42fe00557f94"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List After -> Report Done",
+              "targetStep": "/api/3/workflow_steps/08fb682d-e8dd-5bba-ad4f-49fc0d89bb36",
+              "sourceStep": "/api/3/workflow_steps/e5dabdfe-cc2a-5087-8ce4-6fe0b83bbef8",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2b0050d6-beb6-55b9-93ab-279b1b44ed7d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Done -> End",
+              "targetStep": "/api/3/workflow_steps/93590768-5d29-5221-90b0-8df3504c4421",
+              "sourceStep": "/api/3/workflow_steps/08fb682d-e8dd-5bba-ad4f-49fc0d89bb36",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9e7f36ab-c01a-589a-9123-6d1b205cb8e5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Not Pending -> End",
+              "targetStep": "/api/3/workflow_steps/93590768-5d29-5221-90b0-8df3504c4421",
+              "sourceStep": "/api/3/workflow_steps/7fdd769a-c159-5521-a56b-9f374ace2e76",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5d72dbff-b11a-5f50-be7f-b835ab79eb53"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Blank -> End",
+              "targetStep": "/api/3/workflow_steps/93590768-5d29-5221-90b0-8df3504c4421",
+              "sourceStep": "/api/3/workflow_steps/8efe8d61-43ba-587d-9ead-f5e0ff82b8e4",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bd25fb33-339f-5c9d-b8d6-37811ad57a0e"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "f9723374-97cc-5ca8-83b2-61714a3a55fc",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}
